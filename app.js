@@ -95,12 +95,14 @@ const TRAITS = [
     const somme = (k) => noms.reduce((t, n) => t + (der[n][k] || 0), 0);
     const classes = noms.filter((n) => der[n].place != null);
     const meilleur = classes.sort((a, b) => der[a].place - der[b].place)[0];
-    const totalConnu = noms.filter((n) => der[n].votes_total != null).reduce((t, n) => t + der[n].votes_total, 0);
+    // total d'un site : celui qu'il donne, sinon ses votes du mois (Valdoria est sur les sites depuis le 21/12/2026)
+    const total = (l) => (l.votes_total != null ? l.votes_total : l.votes_mois);
+    const totalConnu = noms.reduce((t, n) => t + (total(der[n]) || 0), 0);
     $("#kpis").innerHTML = [
       ["Votes aujourd'hui", nb(somme("votes_jour")), "tous sites"],
       ["Votes ce mois", nb(somme("votes_mois")), "tous sites"],
       ["Meilleure place", meilleur ? ordinal(der[meilleur].place) : "—", meilleur ? esc(meilleur) : "aucun site classé"],
-      ["Votes au total", nb(totalConnu), "sites qui le fournissent"],
+      ["Votes au total", nb(totalConnu), "tous sites"],
     ].map((k) => '<div class="kpi"><span class="nom">' + k[0] + '</span><div class="valeur">' + k[1] + '</div><div class="sous">' + k[2] + "</div></div>").join("");
 
     // tableau
@@ -114,7 +116,7 @@ const TRAITS = [
       return "<tr><td><div class=\"site\">" + trait(i) + "<div>" + esc(n) + "</div></div></td>"
         + '<td class="n">' + (d.place != null ? '<span class="place">' + ordinal(d.place) + "</span>" : '<span class="vide">non fournie</span>') + "</td>"
         + '<td class="n">' + evol + "</td>"
-        + '<td class="n">' + nb(d.votes_jour) + '</td><td class="n">' + nb(d.votes_mois) + '</td><td class="n">' + nb(d.votes_total) + "</td></tr>";
+        + '<td class="n">' + nb(d.votes_jour) + '</td><td class="n">' + nb(d.votes_mois) + '</td><td class="n">' + nb(total(d)) + "</td></tr>";
     }).join("");
 
     const leg = noms.map((n, i) => "<span>" + trait(i) + esc(n) + "</span>").join("");

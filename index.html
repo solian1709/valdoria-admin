@@ -102,6 +102,9 @@
   .legende span { display: inline-flex; align-items: center; gap: 7px; }
   .note { padding: 14px 20px; color: var(--pale); border-top: 1px solid var(--bord); }
   .etat { padding: 48px 20px; text-align: center; color: var(--doux); }
+  .graphes > .carte { align-self: start; }
+  .barre-txt { text-decoration: line-through; color: var(--pale); }
+  td .sous-ligne { display: block; color: var(--pale); font-size: 12px; }
 
   @media (max-width: 960px) {
     .app { grid-template-columns: 1fr; }
@@ -136,7 +139,8 @@
     <div class="compte"><span id="email"></span><span class="pastille" id="initiale"></span><button type="button" id="deconnexion">Déconnexion</button></div>
   </header>
   <nav class="cote">
-    <a href="#" class="actif"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 16V9m5 7V4m5 12v-5m4 5H2"/></svg>Votes</a>
+    <a href="#votes" data-page="votes" class="actif"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 16V9m5 7V4m5 12v-5m4 5H2"/></svg>Votes</a>
+    <a href="#boutique" data-page="boutique"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h2l1.6 8.2a1 1 0 0 0 1 .8h7.6a1 1 0 0 0 1-.8L17.5 7H6"/><circle cx="8" cy="16.5" r="1"/><circle cx="15" cy="16.5" r="1"/></svg>Boutique</a>
     <small>Liens</small>
     <a class="lien-ext" href="https://www.valdoria-skyblock.fr" target="_blank" rel="noopener">Site public ↗</a>
     <a class="lien-ext" href="https://minestrator.com/my/server/525669" target="_blank" rel="noopener">Panel MineStrator ↗</a>
@@ -144,7 +148,7 @@
     <a class="lien-ext" href="https://serveur-prive.net/minecraft/valdoria-skyblock" target="_blank" rel="noopener">Serveur-Prive.net ↗</a>
     <a class="lien-ext" href="https://www.serveurs-minecraft.org/vote.php?id=64193" target="_blank" rel="noopener">Serveurs-Minecraft.org ↗</a>
   </nav>
-  <main class="page">
+  <main class="page" id="page-votes">
     <div class="entete-page">
       <div><h1>Votes</h1><div class="maj" id="maj">Chargement…</div></div>
       <div class="segments" id="periode">
@@ -171,9 +175,48 @@
       </div>
     </div>
   </main>
+  <main class="page" id="page-boutique" hidden>
+    <div class="entete-page">
+      <div><h1>Boutique</h1><div class="maj" id="b-maj">Chargement…</div></div>
+      <div class="segments" id="b-periode">
+        <button type="button" data-j="7">7 jours</button>
+        <button type="button" data-j="30" aria-pressed="true">30 jours</button>
+        <button type="button" data-j="0">Tout</button>
+      </div>
+    </div>
+    <div id="b-vide" class="carte etat" hidden></div>
+    <div id="b-contenu" hidden>
+      <section class="carte kpis" id="b-kpis"></section>
+      <section class="carte">
+        <div class="section-titre"><h2>Paiements</h2><span>Tebex, relevé toutes les 15 minutes</span></div>
+        <div class="table-defile"><table>
+          <thead><tr><th>Date</th><th>Joueur</th><th>Offre</th><th class="n">Montant</th><th class="n">Statut</th></tr></thead>
+          <tbody id="b-paiements"></tbody>
+        </table></div>
+        <div class="note">Montants payés par les joueurs, avant la TVA et la commission de Tebex. Remboursements et refus comptés à part.</div>
+      </section>
+      <div class="graphes">
+        <section class="carte">
+          <div class="section-titre"><h2>Achats en points boutique</h2><span id="b-achats-total"></span></div>
+          <div class="table-defile"><table>
+            <thead><tr><th>Date</th><th>Joueur</th><th>Article</th><th class="n">Prix</th></tr></thead>
+            <tbody id="b-achats"></tbody>
+          </table></div>
+        </section>
+        <section class="carte">
+          <div class="section-titre"><h2>Meilleurs acheteurs</h2><span>sur la période</span></div>
+          <div class="table-defile"><table>
+            <thead><tr><th>Joueur</th><th class="n">Payé</th><th class="n">PB dépensés</th></tr></thead>
+            <tbody id="b-top"></tbody>
+          </table></div>
+        </section>
+      </div>
+    </div>
+  </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=2"></script>
+<script src="boutique.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

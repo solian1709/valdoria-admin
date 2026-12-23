@@ -202,8 +202,20 @@ const TRAITS = [
     $("#email").textContent = session.user.email;
     $("#initiale").textContent = (session.user.email || "?")[0].toUpperCase();
     vue("app");
+    page();
     charger();
   }
+  // ---------- pages (menu de gauche) ----------
+  let boutiqueOuverte = false;
+  function page() {
+    const nom = location.hash === "#boutique" ? "boutique" : "votes";
+    document.querySelectorAll(".cote a[data-page]").forEach((a) => a.classList.toggle("actif", a.dataset.page === nom));
+    $("#page-votes").hidden = nom !== "votes";
+    $("#page-boutique").hidden = nom !== "boutique";
+    if (nom === "boutique" && window.pageBoutique) { window.pageBoutique(sb, !boutiqueOuverte); boutiqueOuverte = true; }
+  }
+  window.addEventListener("hashchange", () => { if (!$("#vue-app").hidden) page(); });
+
   sb.auth.onAuthStateChange((ev) => { if (ev !== "TOKEN_REFRESHED") demarrer(); });
   setInterval(() => { if (!$("#vue-app").hidden) charger(); }, 5 * 60000);
 })();

@@ -114,9 +114,9 @@ const TRAITS = [
         evol = x > 0 ? '<span class="badge monte">▲ ' + x + "</span>" : x < 0 ? '<span class="badge baisse">▼ ' + -x + "</span>" : '<span class="badge">=</span>';
       }
       return "<tr><td><div class=\"site\">" + trait(i) + "<div>" + esc(n) + "</div></div></td>"
-        + '<td class="n">' + (d.place != null ? '<span class="place">' + ordinal(d.place) + "</span>" : '<span class="vide">non fournie</span>') + "</td>"
-        + '<td class="n">' + evol + "</td>"
-        + '<td class="n">' + nb(d.votes_jour) + '</td><td class="n">' + nb(d.votes_mois) + '</td><td class="n">' + nb(total(d)) + "</td></tr>";
+        + '<td class="n" data-l="Place">' + (d.place != null ? '<span class="place">' + ordinal(d.place) + "</span>" : '<span class="vide">non fournie</span>') + "</td>"
+        + '<td class="n" data-l="Évolution 24 h">' + evol + "</td>"
+        + '<td class="n" data-l="Aujourd\'hui">' + nb(d.votes_jour) + '</td><td class="n" data-l="Ce mois">' + nb(d.votes_mois) + '</td><td class="n" data-l="Total">' + nb(total(d)) + "</td></tr>";
     }).join("");
 
     const leg = noms.map((n, i) => "<span>" + trait(i) + esc(n) + "</span>").join("");
@@ -128,10 +128,23 @@ const TRAITS = [
     graphe("#g-votes", noms, visibles, "votes_mois", false, (v) => nb(v));
   }
 
+  // téléphone : graphiques redessinés plus étroits, pour que les textes restent lisibles
+  const petit = window.matchMedia("(max-width: 720px)");
+  petit.addEventListener("change", () => { if (lignes.length) rendre(); });
+  // au doigt, l'info-bulle reste affichée jusqu'à ce qu'on touche ailleurs
+  document.addEventListener("pointerdown", (ev) => {
+    document.querySelectorAll(".graphe .zone").forEach((z) => {
+      if (z.contains(ev.target)) return;
+      const b = z.querySelector(".infobulle"), c = z.querySelector(".curseur");
+      if (b) b.hidden = true;
+      if (c) c.setAttribute("visibility", "hidden");
+    });
+  });
+
   // ---------- graphique (SVG, noir et blanc, info-bulle au survol) ----------
   function graphe(cible, noms, data, champ, inverse, fmt) {
     const zone = $(cible);
-    const W = 480, H = 230, G = 38, D = 8, Hh = 10, B = 26;
+    const W = petit.matches ? 340 : 480, H = 230, G = 38, D = 8, Hh = 10, B = 26;
     const pts = data.filter((l) => l[champ] != null);
     if (!pts.length) { zone.innerHTML = '<p class="etat">Pas encore de données.</p>'; return; }
     const t0 = new Date(data[0].releve).getTime(), t1 = Math.max(t0 + 60000, new Date(data[data.length - 1].releve).getTime());
@@ -146,9 +159,10 @@ const TRAITS = [
         + '<text x="' + (G - 8) + '" y="' + (yy + 4) + '" fill="#8a8a8a" font-size="12" text-anchor="end">' + Math.round(v) + "</text>";
     }
     const court = (t1 - t0) < 2 * 86400000;
-    for (let i = 0; i <= 4; i++) {
-      const t = t0 + (t1 - t0) * i / 4;
-      s += '<text x="' + x(t) + '" y="' + (H - 6) + '" fill="#8a8a8a" font-size="12" text-anchor="' + (i === 0 ? "start" : i === 4 ? "end" : "middle") + '">'
+    const reperes = petit.matches ? 2 : 4; // moins de dates sur téléphone, pour qu'elles ne se touchent pas
+    for (let i = 0; i <= reperes; i++) {
+      const t = t0 + (t1 - t0) * i / reperes;
+      s += '<text x="' + x(t) + '" y="' + (H - 6) + '" fill="#8a8a8a" font-size="12" text-anchor="' + (i === 0 ? "start" : i === reperes ? "end" : "middle") + '">'
         + (court ? new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })) + "</text>";
     }
     noms.forEach((n, i) => {
@@ -164,7 +178,7 @@ const TRAITS = [
     zone.innerHTML = s + '<div class="infobulle" hidden></div>';
 
     const svg = zone.querySelector("svg"), bulle = zone.querySelector(".infobulle"), curseur = zone.querySelector(".curseur");
-    svg.addEventListener("mousemove", (ev) => {
+    const montrer = (ev) => {
       const r = svg.getBoundingClientRect();
       const t = t0 + ((ev.clientX - r.left) * W / r.width - G) / (W - G - D) * (t1 - t0);
       let html = "", proche = null;
@@ -180,11 +194,15 @@ const TRAITS = [
       curseur.setAttribute("x1", px); curseur.setAttribute("x2", px); curseur.setAttribute("visibility", "visible");
       bulle.innerHTML = "<b>" + new Date(proche.releve).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + "</b>" + html;
       bulle.hidden = false;
-      const lx = 16 + px * r.width / W;
-      bulle.style.left = Math.min(Math.max(lx, 100), r.width - 70) + "px";
+      const large = zone.clientWidth, demi = bulle.offsetWidth / 2 + 4;
+      const lx = r.left - zone.getBoundingClientRect().left + px * r.width / W;
+      bulle.style.left = Math.max(demi, Math.min(lx, large - demi)) + "px";
       bulle.style.top = "14px";
-    });
-    svg.addEventListener("mouseleave", () => { bulle.hidden = true; curseur.setAttribute("visibility", "hidden"); });
+    };
+    svg.addEventListener("pointermove", montrer);
+    svg.addEventListener("pointerdown", montrer);
+    svg.addEventListener("pointerleave", (ev) => {
+      if (ev.pointerType !== "mouse") return; bulle.hidden = true; curseur.setAttribute("visibility", "hidden"); });
   }
 
   // ---------- session ----------
@@ -214,7 +232,14 @@ const TRAITS = [
     $("#page-boutique").hidden = nom !== "boutique";
     if (nom === "boutique" && window.pageBoutique) { window.pageBoutique(sb, !boutiqueOuverte); boutiqueOuverte = true; }
   }
-  window.addEventListener("hashchange", () => { if (!$("#vue-app").hidden) page(); });
+  // menu « Liens » de la barre du bas (téléphone et tablette)
+  const boutonLiens = $("#bouton-liens"), liens = $("#liens");
+  const ouvrirLiens = (oui) => { liens.classList.toggle("ouvert", oui); boutonLiens.setAttribute("aria-expanded", oui); };
+  boutonLiens.addEventListener("click", () => ouvrirLiens(!liens.classList.contains("ouvert")));
+  document.addEventListener("click", (ev) => { if (!boutonLiens.contains(ev.target) && !ev.target.closest(".liens small")) ouvrirLiens(false); });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") ouvrirLiens(false); });
+
+  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); if (!$("#vue-app").hidden) page(); });
 
   sb.auth.onAuthStateChange((ev) => { if (ev !== "TOKEN_REFRESHED") demarrer(); });
   setInterval(() => { if (!$("#vue-app").hidden) charger(); }, 5 * 60000);
